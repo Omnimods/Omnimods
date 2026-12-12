@@ -3,6 +3,8 @@ Version: 4.3.4
 Date: ????
   Changes:
     - Removed FluidBox::minimum_temperature and maximum_temperature
+  Bugfixes:
+    - Fixed a possible crash due to accesing extra_count_fraction when it does not exist
 ---------------------------------------------------------------------------------------------------
 Version: 4.3.3
 Date: 2026-09-28
