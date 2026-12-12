@@ -162,6 +162,18 @@ local shift = {
     west = {0, 0}
 }
 
+-- Adds an offset to a sprite, tolerating a missing shift, {x=,y=} shifts and layered sprites
+local function shift_sprite(sprite, offset)
+    if sprite.layers then
+        for _, layer in pairs(sprite.layers) do shift_sprite(layer, offset) end
+        return
+    end
+    local sh = sprite.shift or {0, 0}
+    local x = sh[1] or sh.x or 0
+    local y = sh[2] or sh.y or 0
+    sprite.shift = {x + offset[1], y + offset[2]}
+end
+
 local function modify_fluidboxes(proto)
     local fboxes = proto.fluid_boxes
     proto.use_mirroring = true
@@ -181,14 +193,11 @@ local function modify_fluidboxes(proto)
         fboxes[I].pipe_connections[1].positions = fbox_positions[I]
         -- Remove the "one size fits all" position table
         fboxes[I].pipe_connections[1].position = nil
-        fboxes[I].pipe_picture = require("__base__/prototypes/entity/assembler-pictures").assembler3pipepictures
+        fboxes[I].pipe_picture = table.deepcopy(require("__base__/prototypes/entity/assembler-pictures").assembler3pipepictures)
         for dir, picture in pairs(fboxes[I].pipe_picture) do
-            -- X, Y
-            for II=1, 2 do
-                picture.shift[II] = picture.shift[II] + shift[dir][II]
-            end
+            shift_sprite(picture, shift[dir] or {0, 0})
             -- Override the "assembler 3" tint
-            picture.tint = {1, 0.9, 1,1}
+            picture.tint = {1, 0.9, 1, 1}
         end
     end
 end
