@@ -3,6 +3,8 @@ Version: 4.3.5
 Date: ????
   Changes:
     - Removed FluidBox::minimum_temperature and maximum_temperature
+  Bugfixes:
+    - Fixed a crash one tick after a force was created or reset
 ---------------------------------------------------------------------------------------------------
 Version: 4.3.4
 Date: 2026-09-29
