@@ -17,6 +17,13 @@ local function flying_text(player, string)
     }
 end
 
+local function in_table(element, tab)
+    for _, t in pairs(tab) do
+        if element == t then return true end
+    end
+    return false
+end
+
 script.on_event("decompress-stack", function(event)
     local player = game.players[event.player_index]
     if player.force.technologies["compression-hand"].researched == true then
@@ -291,9 +298,9 @@ if settings.startup["omnicompression_resource_compression"].value then
     end)
 end
 
--- Disco science ╰(*°▽°*)╯
+-- Init Disco science ╰(*°▽°*)╯
 local function init_discoscience()
-    if 
+    if
         not remote.interfaces.DiscoScience 
         or not remote.interfaces.DiscoScience.setIngredientColor 
         or not remote.interfaces.DiscoScience.getIngredientColor
@@ -320,8 +327,109 @@ local function init_discoscience()
         ::continue::
     end
 end
-script.on_init(init_discoscience)
-script.on_configuration_changed(function(changedata)
+
+----------------------
+---Event functions---
+----------------------
+
+local function offshore_pump_placed(entity)
+    local surface = entity.surface
+    local pump_name = entity.name
+    local f_tile_pos = entity.get_fluid_source_tile()
+    local f_tile = surface.get_tile(f_tile_pos)
+
+    --Get pump compression level
+    local compr_tier = pump_name:match("([^-]*)$")
+    if not in_table(compr_tier, tiers) then
+        --Normal pump placed, do nothing
+        return false
+    end
+
+    --Place compressed tile
+    local compr_f_tile = f_tile.name.."-concentrated-grade-"..compr_tier
+    if prototypes.tile[compr_f_tile] then
+        surface.set_tiles(
+            {{position = f_tile_pos, name = compr_f_tile}},
+            true, --correct tiles
+            false --remove colliding entities
+        )
+
+        --Replace offshore pump as the fluid to pump is only reset on placement
+        local pump_data = {
+            name = entity.name,
+            position = entity.position,
+            direction = entity.direction,
+            force = entity.force,
+            quality = entity.quality,
+            player = entity.last_user,
+            raise_built = false
+        }
+        if entity.valid then  -- set_tiles can remove colliding entities
+            entity.destroy({ raise_destroy = false })
+        end
+        local new_pump = surface.create_entity(pump_data)
+        if new_pump then
+            return new_pump
+        end
+    end
+end
+
+local function offshore_pump_removed(entity)
+    local surface = entity.surface
+    local pump_name = entity.name
+    local f_tile_pos = entity.get_fluid_source_tile()
+    local f_tile = surface.get_tile(f_tile_pos)
+
+    --Get pump compression level
+    local compr_tier = pump_name:match("([^-]*)$")
+    if not in_table(compr_tier, tiers) then
+        --Normal pump removed, do nothing
+        return false
+    end
+
+    --Place uncompressed tile
+    local uncompr_f_tile = f_tile.name:gsub("%-concentrated%-grade%-"..compr_tier, "")
+    if prototypes.tile[uncompr_f_tile] then
+        surface.set_tiles(
+            {{position = f_tile_pos, name = uncompr_f_tile}},
+            true, --correct tiles
+            false --remove colliding entities
+        )
+    end
+end
+
+local function on_init()
     init_discoscience()
-    -- n.b. tech handling is done in omnilib/control.lua
-end)
+end
+
+local function on_entity_created(event)
+    local entity = event.entity
+    if entity and entity.valid and entity.type == "offshore-pump"then
+        offshore_pump_placed(entity)
+    end
+end
+
+local function on_entity_removed(event)
+    local entity = event.entity
+    if entity and entity.valid and entity.type == "offshore-pump" then
+        offshore_pump_removed(entity)
+    end
+end
+
+--Init
+script.on_init(function() on_init() end)
+script.on_configuration_changed(function() on_init() end)
+
+--Entity creation
+script.on_event(defines.events.on_built_entity, on_entity_created)
+script.on_event(defines.events.on_robot_built_entity, on_entity_created)
+script.on_event(defines.events.script_raised_built, on_entity_created)
+script.on_event(defines.events.script_raised_revive, on_entity_created)
+
+--Entity removal
+script.on_event(defines.events.on_entity_died, on_entity_removed)
+script.on_event(defines.events.on_pre_player_mined_item, on_entity_removed)
+script.on_event(defines.events.on_player_mined_item, on_entity_removed)
+script.on_event(defines.events.on_robot_pre_mined, on_entity_removed)
+script.on_event(defines.events.on_robot_mined, on_entity_removed)
+script.on_event(defines.events.script_raised_destroy, on_entity_removed)

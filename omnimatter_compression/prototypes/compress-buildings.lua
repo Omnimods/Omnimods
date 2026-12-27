@@ -495,13 +495,20 @@ if settings.startup["omnicompression_entity_compression"].value then
 
         --offshore pumps
         if kind == "offshore-pump" then
-                new.pumping_speed = new.pumping_speed * math.pow(multiplier, compr_lvl)
-            -- No longer have a fluid attached to them with 2.0, skip concentrated fluid creation, increase pumping speedf
-            -- new.fluid = "concentrated-"..new.fluid
-            -- local fl_name = new.fluid.."-concentrated-grade-"..compr_lvl
-            -- if not data.raw.fluid[fl_name] then
-            --     create_concentrated_recipe(new.fluid,compr_lvl)
-            -- end
+            local compr_level_name = string.lower(compress_level[compr_lvl])
+
+            --Go through each tile and check tile.fluid for possible pump outputs
+            -- Create a compressed coopy and set the fluid to the compressed fluid
+            for _, t in pairs(data.raw.tile) do
+                if t.fluid and not string.find(t.name, "concentrated%-grade") then
+                    if not data.raw.tile[t.name.."-concentrated-grade-"..compr_level_name] then
+                        local comp_tile = table.deepcopy(t)
+                        comp_tile.name = comp_tile.name.."-concentrated-grade-"..compr_level_name
+                        comp_tile.fluid = t.fluid.."-concentrated-grade-"..compr_lvl
+                        data:extend({comp_tile})
+                    end
+                end
+            end
         end
 
         --pumps
