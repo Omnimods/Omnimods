@@ -505,6 +505,9 @@ if settings.startup["omnicompression_entity_compression"].value then
                         local comp_tile = table.deepcopy(t)
                         comp_tile.name = comp_tile.name.."-concentrated-grade-"..compr_level_name
                         comp_tile.fluid = t.fluid.."-concentrated-grade-"..compr_lvl
+                        if not data.raw.fluid[comp_tile.fluid] then
+                            create_concentrated_recipe(t.fluid, compr_lvl)
+                        end
                         data:extend({comp_tile})
                     end
                 end
