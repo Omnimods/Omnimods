@@ -1,11 +1,12 @@
 ---------------------------------------------------------------------------------------------------
 Version: 4.3.4
-Date: ????
+Date: 2026-12-27
   Changes:
     - Removed FluidBox::minimum_temperature and maximum_temperature
     - Compressed offshore pumps now output the according compressed fluid again
   Bugfixes:
     - Fixed a possible crash due to accesing extra_count_fraction when it does not exist
+    - Fixed a possible crash with technology chains where the first tech unlocked by a trigger
 ---------------------------------------------------------------------------------------------------
 Version: 4.3.3
 Date: 2026-09-28
