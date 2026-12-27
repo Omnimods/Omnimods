@@ -301,7 +301,7 @@ local function omnidate(technology)
             end
         end
         -- Handle tech syncing, either all techs (/omnidatefull) or one tech (research or editor mode unlock/re-lock)
-        local techs_to_iterate = (clear_caches and relevant_techs) or (technology and {[technology_name] = true})
+        local techs_to_iterate = (clear_caches and relevant_techs) or (technology and {[technology_name] = true}) or {}
         for tech_name in pairs(techs_to_iterate) do
             local tech = force_techs[tech_name]
             local tech_researched = tech.researched

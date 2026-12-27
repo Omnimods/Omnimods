@@ -179,7 +179,7 @@ if settings.startup["omnicompression_item_compression"].value and settings.start
         --Fix recycling recipes to always be 1 item input by adjusting results and using extra_count_fraction for results < 1
         if extra_count_fraction_used == true and string.find(recname, "recycling") then
             for i = #all_ing.solid + 1, #new_parts, 1 do
-                local new_amount = (new[i] + solid_parts[i].extra_count_fraction) / new[1]
+                local new_amount = (new[i] + (solid_parts[i].extra_count_fraction or 0)) / new[1]
                 new[i] = math.floor(new_amount)
                 extra[i] = new_amount - new[i]
             end
@@ -374,9 +374,9 @@ if settings.startup["omnicompression_item_compression"].value and settings.start
             if not gen.burns_fluid and gen.fluid_box and gen.fluid_box.filter then
                 if not generatorFluidRecipes[gen.fluid_box.filter] then
                     generatorFluidRecipes[gen.fluid_box.filter]={name=gen.fluid_box.filter,temperature={},recipes = {}}
-                    generatorFluidRecipes[gen.fluid_box.filter].temperature[1]={min = gen.fluid_box.minimum_temperature, max=gen.maximum_temperature}
+                    generatorFluidRecipes[gen.fluid_box.filter].temperature[1]={min = gen.minimum_input_temperature, max=gen.maximum_input_temperature}
                 else
-                    table.insert(generatorFluidRecipes[gen.fluid_box.filter].temperature,{min = gen.fluid_box.minimum_temperature, max=gen.maximum_temperature})
+                    table.insert(generatorFluidRecipes[gen.fluid_box.filter].temperature,{min = gen.minimum_input_temperature , max=gen.maximum_input_temperature})
                 end
             end
         end

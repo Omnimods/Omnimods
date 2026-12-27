@@ -217,79 +217,82 @@ if settings.startup["omnicompression_item_compression"].value then
                 compressed_techs[#compressed_techs+1]=table.deepcopy(t)
             --Trigger tech, update trigger to compressed version
             elseif tech.research_trigger then
-                --fetch original
-                local t = table.deepcopy(tech)
-                t.name = "omnipressed-"..t.name
-                local class, tier = splitTech(tech.name)
-                local locale = omni.lib.locale.of(tech).name
-                if tier and tonumber(locale[#locale]) == nil and tier == tech.max_level then-- If the last key is a number, or there's multiple levels, it's already tiered.
-                    t.localised_name = omni.lib.locale.custom_name(tech, "compressed-tiered", tostring(tier))
-                    t.localised_description = {"technology-description.compressed-tiered", locale, tostring(tier)}
-                else
-                    t.localised_name = omni.lib.locale.custom_name(tech, "compressed")
-                    t.localised_description = {"technology-description.compressed", locale}
-                end
-                --Handle icons
-                t.icons = omni.lib.add_overlay(t, "technology")
-                t.icon = nil
-                --if valid remove effects from compressed version
-                local valid_effects = {}
-                if t.effects then
-                    for _, eff in pairs(t.effects) do
-                        if eff.type == "unlock-recipe" then
-                            valid_effects[#valid_effects+1] = eff
-                        end
+                local name, lvl = splitTech(tech.name)
+                if not tiered_tech[name] or (not tiered_tech[name] and lvl or 1 >= tiered_tech[name]) then
+                    --fetch original
+                    local t = table.deepcopy(tech)
+                    t.name = "omnipressed-"..t.name
+                    local class, tier = splitTech(tech.name)
+                    local locale = omni.lib.locale.of(tech).name
+                    if tier and tonumber(locale[#locale]) == nil and tier == tech.max_level then-- If the last key is a number, or there's multiple levels, it's already tiered.
+                        t.localised_name = omni.lib.locale.custom_name(tech, "compressed-tiered", tostring(tier))
+                        t.localised_description = {"technology-description.compressed-tiered", locale, tostring(tier)}
+                    else
+                        t.localised_name = omni.lib.locale.custom_name(tech, "compressed")
+                        t.localised_description = {"technology-description.compressed", locale}
                     end
-                    t.effects = valid_effects
-                end
-                --fetch trigger type
-                local t_type = t.research_trigger.type
-                if t_type == "mine-entity" then
-                    local ent_types = omni.lib.locale.find_by_name(t.research_trigger.entity)
-                    local found_ent
-                    if ent_types then
-                        for _,ent in pairs(ent_types) do
-                            if ent.type ~= "item" and ent.type ~= "fluid" then
-                                found_ent = data.raw[ent.type][ent.name]
+                    --Handle icons
+                    t.icons = omni.lib.add_overlay(t, "technology")
+                    t.icon = nil
+                    --if valid remove effects from compressed version
+                    local valid_effects = {}
+                    if t.effects then
+                        for _, eff in pairs(t.effects) do
+                            if eff.type == "unlock-recipe" then
+                                valid_effects[#valid_effects+1] = eff
                             end
                         end
+                        t.effects = valid_effects
                     end
-                    if found_ent and found_ent.type == "resource" and data.raw.resource["compressed-resource-"..found_ent.name]  then
-                        t.research_trigger.entity = "compressed-resource-"..found_ent.name
-                    elseif found_ent and data.raw.resource[found_ent.name.."-compressed-compact"] then
-                        t.research_trigger.entity = found_ent.name.."-compressed-compact"
+                    --fetch trigger type
+                    local t_type = t.research_trigger.type
+                    if t_type == "mine-entity" then
+                        local ent_types = omni.lib.locale.find_by_name(t.research_trigger.entity)
+                        local found_ent
+                        if ent_types then
+                            for _,ent in pairs(ent_types) do
+                                if ent.type ~= "item" and ent.type ~= "fluid" then
+                                    found_ent = data.raw[ent.type][ent.name]
+                                end
+                            end
+                        end
+                        if found_ent and found_ent.type == "resource" and data.raw.resource["compressed-resource-"..found_ent.name]  then
+                            t.research_trigger.entity = "compressed-resource-"..found_ent.name
+                        elseif found_ent and data.raw.resource[found_ent.name.."-compressed-compact"] then
+                            t.research_trigger.entity = found_ent.name.."-compressed-compact"
+                        end
+                    elseif t_type == "craft-item" then
+                        if data.raw.item["compressed-"..t.research_trigger.item] then
+                            t.research_trigger.item = "compressed-"..t.research_trigger.item
+                        end
+                    elseif t_type == "craft-fluid" then
+                        if data.raw.fluid["concentrated-"..t.research_trigger.fluid] then
+                            t.research_trigger.fluid = "concentrated-"..t.research_trigger.fluid
+                        end
+                    elseif t_type == "send-item-to-orbit" then
+                        if data.raw.item["compressed-"..t.research_trigger.item] then
+                            t.research_trigger.item = "compressed-"..t.research_trigger.item
+                        end
+                    elseif t_type == "capture-spawner" then
+                        --Nothing to do
+                    elseif t_type == "build-entity" then
+                        local ent =  t.research_trigger.entity.."-compressed-compact"
+                        if omni.lib.locale.find_by_name(ent) then
+                            t.research_trigger.item = ent
+                        end
+                    elseif t_type == "create-space-platform" then
+                        --Nothing to do
                     end
-                elseif t_type == "craft-item" then
-                    if data.raw.item["compressed-"..t.research_trigger.item] then
-                        t.research_trigger.item = "compressed-"..t.research_trigger.item
-                    end
-                elseif t_type == "craft-fluid" then
-                    if data.raw.fluid["concentrated-"..t.research_trigger.fluid] then
-                        t.research_trigger.fluid = "concentrated-"..t.research_trigger.fluid
-                    end
-                elseif t_type == "send-item-to-orbit" then
-                    if data.raw.item["compressed-"..t.research_trigger.item] then
-                        t.research_trigger.item = "compressed-"..t.research_trigger.item
-                    end
-                elseif t_type == "capture-spawner" then
-                    --Nothing to do
-                elseif t_type == "build-entity" then
-                    local ent =  t.research_trigger.entity.."-compressed-compact"
-                    if omni.lib.locale.find_by_name(ent) then
-                        t.research_trigger.item = ent
-                    end
-                elseif t_type == "create-space-platform" then
-                    --Nothing to do
-                end
 
-                omni.lib.add_to_mod_data(
-                    {
-                        base = tech.name,
-                        compressed = t.name
-                    },
-                    "compressed_technologies"
-                )
-                compressed_techs[#compressed_techs+1]=table.deepcopy(t)
+                    omni.lib.add_to_mod_data(
+                        {
+                            base = tech.name,
+                            compressed = t.name
+                        },
+                        "compressed_technologies"
+                    )
+                    compressed_techs[#compressed_techs+1]=table.deepcopy(t)
+                end
             end
         end
     end

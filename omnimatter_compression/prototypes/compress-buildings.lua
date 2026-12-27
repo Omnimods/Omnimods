@@ -277,10 +277,10 @@ if settings.startup["omnicompression_entity_compression"].value then
             else
                 fl_name = "concentrated-" .. fluid_box.filter
             end
-            create_concentrated_recipe(fluid_box.filter, i, fluid_box.minimum_temperature)
-            create_concentrated_recipe(fluid_box.filter, i, fluid_box.maximum_temperature)
+            create_concentrated_recipe(fluid_box.filter, i)
             if proto and (proto.target_temperature or proto.maximum_temperature) then
-                create_concentrated_recipe(fluid_box.filter, i, proto.target_temperature or proto.maximum_temperature)
+                create_concentrated_recipe(fluid_box.filter, i, proto.target_temperature or proto.minimum_input_temperature )
+                create_concentrated_recipe(fluid_box.filter, i, proto.target_temperature or proto.maximum_input_temperature)
             end
             fluid_box.filter = fl_name
         end
@@ -292,10 +292,10 @@ if settings.startup["omnicompression_entity_compression"].value then
                     else
                         fl_name = "concentrated-" .. fluid_box.filter
                     end
-                    create_concentrated_recipe(fluid_box[I].filter, i, fluid_box[I].minimum_temperature)
-                    create_concentrated_recipe(fluid_box[I].filter, i, fluid_box[I].maximum_temperature)
+                    create_concentrated_recipe(fluid_box[I].filter, i)
                     if proto and (proto.target_temperature or proto.maximum_temperature) then
-                        create_concentrated_recipe(fluid_box[I].filter, i, proto.target_temperature or proto.maximum_temperature)
+                        create_concentrated_recipe(fluid_box[I].filter, i, proto.target_temperature or proto.minimum_input_temperature)
+                        create_concentrated_recipe(fluid_box[I].filter, i, proto.target_temperature or proto.maximum_input_temperature)
                     end
                     fluid_box[I].filter = fl_name
                 end
@@ -495,13 +495,23 @@ if settings.startup["omnicompression_entity_compression"].value then
 
         --offshore pumps
         if kind == "offshore-pump" then
-                new.pumping_speed = new.pumping_speed * math.pow(multiplier, compr_lvl)
-            -- No longer have a fluid attached to them with 2.0, skip concentrated fluid creation, increase pumping speedf
-            -- new.fluid = "concentrated-"..new.fluid
-            -- local fl_name = new.fluid.."-concentrated-grade-"..compr_lvl
-            -- if not data.raw.fluid[fl_name] then
-            --     create_concentrated_recipe(new.fluid,compr_lvl)
-            -- end
+            local compr_level_name = string.lower(compress_level[compr_lvl])
+
+            --Go through each tile and check tile.fluid for possible pump outputs
+            -- Create a compressed coopy and set the fluid to the compressed fluid
+            for _, t in pairs(data.raw.tile) do
+                if t.fluid and not string.find(t.name, "concentrated%-grade") then
+                    if not data.raw.tile[t.name.."-concentrated-grade-"..compr_level_name] then
+                        local comp_tile = table.deepcopy(t)
+                        comp_tile.name = comp_tile.name.."-concentrated-grade-"..compr_level_name
+                        comp_tile.fluid = t.fluid.."-concentrated-grade-"..compr_lvl
+                        if not data.raw.fluid[comp_tile.fluid] then
+                            create_concentrated_recipe(t.fluid, compr_lvl)
+                        end
+                        data:extend({comp_tile})
+                    end
+                end
+            end
         end
 
         --pumps
