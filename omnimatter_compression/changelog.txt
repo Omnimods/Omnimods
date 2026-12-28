@@ -1,7 +1,9 @@
 ---------------------------------------------------------------------------------------------------
 Version: 4.3.5
 Date: ????
-  Changes:
+  Bugfixes:
+    - Fixed a nil check with compressiion of item triggers
+    - Fixed various missing nil checks if no ingredient table was defined for recipes
 ---------------------------------------------------------------------------------------------------
 Version: 4.3.4
 Date: 2026-12-27
