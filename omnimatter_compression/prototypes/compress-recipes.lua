@@ -113,8 +113,8 @@ if settings.startup["omnicompression_item_compression"].value and settings.start
 
     --sort and clean up groups of ingredients and results for type processing
     local function get_recipe_values(ingredients, results, recname)
-        local all_ing = seperate_fluid_solid(omni.lib.parse_ingredients(ingredients))
-        local all_res = seperate_fluid_solid(omni.lib.parse_results(results))
+        local all_ing = seperate_fluid_solid(omni.lib.parse_ingredients(ingredients or {}))
+        local all_res = seperate_fluid_solid(omni.lib.parse_results(results or {}))
         local solid_parts = omni.lib.union(all_ing.solid, all_res.solid)
 
         local lcm_rec = 1
@@ -351,6 +351,8 @@ if settings.startup["omnicompression_item_compression"].value and settings.start
     -- IS VOID? check for the word void in recipe name or products --
     -----------------------------------------------------------------
     local is_void = function(recipe)
+        -- Exclude voidcraft recipes for this check as they all have "void" in their name
+        if recipe.subgroup and recipe.subgroup == "voidcrafting" then return false end
         if recipe.name:find("void") or
             recipe.name:find("flaring") or
             recipe.name:find("incineration")
@@ -427,7 +429,7 @@ if settings.startup["omnicompression_item_compression"].value and settings.start
                                 for b, io_type in pairs({"ingredients","results"}) do
                                     parts.solid[b] = parts.solid[b] or {}
                                     parts.fluid[b] = parts.fluid[b] or {}
-                                    for _, component in pairs(recipe[io_type]) do
+                                    for _, component in pairs(recipe[io_type] or {}) do
                                         --temp fix for non-standard stuff sneaking through
                                         component = (io_type == "results" and omni.lib.parse_result(component) or omni.lib.parse_ingredient(component))
                                         if component.type ~= "fluid" then
