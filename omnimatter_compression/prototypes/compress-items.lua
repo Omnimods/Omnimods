@@ -175,7 +175,12 @@ if settings.startup["omnicompression_item_compression"].value then
         end
         if item.spoil_to_trigger_result then
             new_item.spoil_to_trigger_result = table.deepcopy(item.spoil_to_trigger_result)
-            new_item.spoil_to_trigger_result.trigger.action_delivery.source_effects[1].repeat_count = (item.spoil_to_trigger_result.trigger.action_delivery.source_effects[1].repeat_count or 1) * item.stack_size
+            if new_item.spoil_to_trigger_result.trigger.action_delivery then
+                local action = new_item.spoil_to_trigger_result.trigger.action_delivery
+                if action.source_effects and action.source_effects[1] then
+                    action.source_effects[1].repeat_count = (item.spoil_to_trigger_result.trigger.action_delivery.source_effects[1].repeat_count or 1) * item.stack_size
+                end
+            end
         end
         if science_list[item.name] then
             --new_item.type = "tool"
